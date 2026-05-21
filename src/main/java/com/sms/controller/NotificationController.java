@@ -1,0 +1,88 @@
+package com.sms.controller;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.sms.common.Result;
+import com.sms.dto.NotificationDTO;
+import com.sms.service.NotificationService;
+import com.sms.util.JwtUtil;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+
+/*
+ * 通知管理控制器
+ */
+@RestController
+@RequestMapping("/notifications")
+@CrossOrigin
+public class NotificationController {
+
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    /*
+     * 发送通知
+     */
+    @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public Result<?> sendNotification(@Validated @RequestBody NotificationDTO dto, HttpServletRequest request) {
+        try {
+            // 设置发送人为当前登录用户
+            String authHeader = request.getHeader("Authorization");
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                String token = authHeader.substring(7);
+                Integer senderId = jwtUtil.getUserIdFromToken(token);
+                dto.setSenderId(senderId);
+            }
+            
+            notificationService.sendNotification(dto);
+            return Result.success("通知发送成功");
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /*
+     * 分页查询通知
+     */
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public Result<Page<NotificationDTO>> getNotificationPage(
+            @RequestParam(defaultValue = "1") Integer current,
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(required = false) String keyword) {
+        Page<NotificationDTO> page = notificationService.getNotificationPage(current, size, keyword);
+        return Result.success(page);
+    }
+
+    /*
+     * 根据ID查询通知
+     */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public Result<NotificationDTO> getNotificationById(@PathVariable Integer id) {
+        NotificationDTO dto = notificationService.getNotificationById(id);
+        return Result.success(dto);
+    }
+
+    /*
+     * 删除通知
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Result<?> deleteNotification(@PathVariable Integer id) {
+        try {
+            notificationService.deleteNotification(id);
+            return Result.success("删除成功");
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+}
+
