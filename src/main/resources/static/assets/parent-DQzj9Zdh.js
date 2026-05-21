@@ -1,0 +1,1 @@
+import{r as e}from"./request-CWXqE9bj.js";const n=t=>e({url:"/parents/page",method:"get",params:t}),s=t=>e({url:`/parents/student/${t}`,method:"get"}),a=t=>e({url:"/parents",method:"post",data:t}),u=t=>e({url:"/parents",method:"put",data:t}),d=t=>e({url:`/parents/${t}`,method:"delete"}),o=()=>e({url:"/students/my-student",method:"get"});export{a,s as b,o as c,d,n as g,u};

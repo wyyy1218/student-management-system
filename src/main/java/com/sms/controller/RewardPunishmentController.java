@@ -6,6 +6,7 @@ import com.sms.dto.RewardPunishmentDTO;
 import com.sms.entity.User;
 import com.sms.service.RewardPunishmentService;
 import com.sms.service.UserService;
+import com.sms.service.ParentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
  * 奖励处分管理控制器
  */
 @RestController
-@RequestMapping("/reward-punishments")
+@RequestMapping("/api/reward-punishments")
 @CrossOrigin
 public class RewardPunishmentController {
 
@@ -26,6 +27,9 @@ public class RewardPunishmentController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private ParentService parentService;
 
     private Integer getCurrentStudentId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -56,8 +60,43 @@ public class RewardPunishmentController {
         if (isStudent) {
             studentId = getCurrentStudentId();
         }
+        
+        // 检查是否是家长
+        boolean isParent = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_PARENT".equals(authority.getAuthority()));
+        if (isParent) {
+            Integer currentUserId = getCurrentUserId();
+            Integer associatedStudentId = parentService.getStudentIdByParentId(currentUserId);
+            if (associatedStudentId == null) {
+                return Result.error("未找到关联的学生信息");
+            }
+            // 家长只能查看关联学生的奖励处分记录
+            if (studentId == null) {
+                studentId = associatedStudentId;
+            } else if (!studentId.equals(associatedStudentId)) {
+                return Result.error("无权查看其他学生的奖励处分信息");
+            }
+        }
+        
         Page<RewardPunishmentDTO> page = rewardPunishmentService.getRewardPunishmentPage(current, size, studentId, type);
         return Result.success(page);
+    }
+    
+    /*
+     * 获取当前登录用户ID
+     */
+    private Integer getCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof User) {
+            return ((User) principal).getUserId();
+        }
+        String username = principal.toString();
+        User user = userService.findByUsername(username);
+        if (user == null) {
+            throw new RuntimeException("无法获取当前用户信息");
+        }
+        return user.getUserId();
     }
 
     /*

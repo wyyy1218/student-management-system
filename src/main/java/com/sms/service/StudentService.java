@@ -9,6 +9,7 @@ import com.sms.dto.StudentDetailDTO;
 import com.sms.dto.StudentSimpleDTO;
 import com.sms.entity.*;
 import com.sms.mapper.*;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -49,6 +50,9 @@ public class StudentService {
     @Autowired
     private GradeMapper gradeMapper;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     /*
      * 添加学生
      */
@@ -62,8 +66,47 @@ public class StudentService {
             throw new RuntimeException("学号已存在");
         }
 
+        Integer studentId = dto.getStudentId();
+        if (studentId == null) {
+            // 优先复用与学号同名的学生账号，否则自动创建
+            QueryWrapper<User> userWrapper = new QueryWrapper<>();
+            userWrapper.eq("username", dto.getStudentNumber());
+            User existingUser = userMapper.selectOne(userWrapper);
+            if (existingUser != null) {
+                if (!"student".equalsIgnoreCase(existingUser.getRole())) {
+                    throw new RuntimeException("同名用户已存在且角色不是学生，请先在用户管理中处理该账号");
+                }
+                Student boundStudent = studentMapper.selectById(existingUser.getUserId());
+                if (boundStudent != null) {
+                    throw new RuntimeException("该学生账号已绑定学生信息，请勿重复添加");
+                }
+                studentId = existingUser.getUserId();
+            } else {
+                User newUser = new User();
+                newUser.setUsername(dto.getStudentNumber());
+                newUser.setPassword(passwordEncoder.encode("123456"));
+                newUser.setRole("student");
+                newUser.setIsActive(true);
+                userMapper.insert(newUser);
+                studentId = newUser.getUserId();
+            }
+        } else {
+            User user = userMapper.selectById(studentId);
+            if (user == null) {
+                throw new RuntimeException("指定的学生用户不存在，请先创建对应账号");
+            }
+            if (!"student".equalsIgnoreCase(user.getRole())) {
+                throw new RuntimeException("指定账号不是学生角色，无法关联学生信息");
+            }
+            Student boundStudent = studentMapper.selectById(studentId);
+            if (boundStudent != null) {
+                throw new RuntimeException("该账号已绑定学生信息，请勿重复添加");
+            }
+        }
+
         Student student = new Student();
         BeanUtils.copyProperties(dto, student);
+        student.setStudentId(studentId);
         return studentMapper.insert(student) > 0;
     }
 

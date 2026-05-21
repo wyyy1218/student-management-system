@@ -49,8 +49,13 @@ public class SecurityConfig {
                 .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 .and()
                 .authorizeRequests()
-                .antMatchers("/auth/login", "/auth/register").permitAll()
+                // 允许登录和注册接口匿名访问
+                .antMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                // 允许静态资源匿名访问
+                .antMatchers("/", "/index.html", "/favicon.ico", "/assets/**", "/**/*.js", "/**/*.css", "/**/*.png", "/**/*.jpg", "/**/*.jpeg", "/**/*.gif", "/**/*.svg", "/**/*.ico").permitAll()
+                // 允许OPTIONS请求
                 .antMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // 其他请求需要认证
                 .anyRequest().authenticated()
                 .and()
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

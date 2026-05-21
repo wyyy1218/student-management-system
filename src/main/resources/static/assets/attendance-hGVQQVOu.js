@@ -1,0 +1,1 @@
+import{r as e}from"./request-CWXqE9bj.js";const r=t=>e({url:"/attendance/batch",method:"post",data:t}),c=t=>e({url:"/attendance/page",method:"get",params:t}),o=(t,a)=>e({url:"/attendance/sheet",method:"get",params:{courseId:t,date:a}});export{o as a,r as b,c as g};

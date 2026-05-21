@@ -9,11 +9,13 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /*
  * 用户管理控制器
  */
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 @CrossOrigin
 public class UserController {
 
@@ -32,6 +34,15 @@ public class UserController {
             @RequestParam(required = false) String role) {
         Page<UserDTO> page = userService.getUserPage(current, size, keyword, role);
         return Result.success(page);
+    }
+
+    /*
+     * 获取教师列表（提供班主任分配等下拉数据）
+     */
+    @GetMapping("/teachers")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER')")
+    public Result<List<UserDTO>> getTeacherList() {
+        return Result.success(userService.getTeachers());
     }
 
     /*

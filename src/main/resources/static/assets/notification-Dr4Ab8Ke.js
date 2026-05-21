@@ -1,0 +1,1 @@
+import{r as o}from"./request-CWXqE9bj.js";const e=t=>o({url:"/notifications",method:"post",data:t}),n=t=>o({url:"/notifications/page",method:"get",params:t}),s=t=>o({url:`/notifications/${t}`,method:"delete"}),r=t=>o({url:"/notifications/my",method:"get",params:t});export{r as a,s as d,n as g,e as s};

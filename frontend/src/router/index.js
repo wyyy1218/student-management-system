@@ -109,6 +109,42 @@ const routes = [
         name: 'Notifications',
         component: () => import('@/views/Notifications.vue'),
         meta: { title: '通知管理', roles: ['admin', 'teacher'] }
+      },
+      {
+        path: 'parent-dashboard',
+        name: 'ParentDashboard',
+        component: () => import('@/views/ParentDashboard.vue'),
+        meta: { title: '仪表盘', roles: ['parent'] }
+      },
+      {
+        path: 'parent-student',
+        name: 'ParentStudentInfo',
+        component: () => import('@/views/ParentStudentInfo.vue'),
+        meta: { title: '学生信息', roles: ['parent'] }
+      },
+      {
+        path: 'parent-grades',
+        name: 'ParentGrades',
+        component: () => import('@/views/ParentGrades.vue'),
+        meta: { title: '成绩查询', roles: ['parent'] }
+      },
+      {
+        path: 'parent-attendance',
+        name: 'ParentAttendance',
+        component: () => import('@/views/ParentAttendance.vue'),
+        meta: { title: '考勤记录', roles: ['parent'] }
+      },
+      {
+        path: 'parent-rewards',
+        name: 'ParentRewards',
+        component: () => import('@/views/ParentRewards.vue'),
+        meta: { title: '奖励处分', roles: ['parent'] }
+      },
+      {
+        path: 'parent-notifications',
+        name: 'ParentNotifications',
+        component: () => import('@/views/ParentNotifications.vue'),
+        meta: { title: '我的通知', roles: ['parent'] }
       }
     ]
   }

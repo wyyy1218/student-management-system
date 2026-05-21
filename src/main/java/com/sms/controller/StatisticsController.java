@@ -22,7 +22,7 @@ import java.time.LocalDate;
  * 统计报表控制器
  */
 @RestController
-@RequestMapping("/statistics")
+@RequestMapping("/api/statistics")
 @CrossOrigin
 public class StatisticsController {
 

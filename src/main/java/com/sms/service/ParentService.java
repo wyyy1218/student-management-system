@@ -206,5 +206,17 @@ public class ParentService {
         dtoPage.setRecords(dtoList);
         return dtoPage;
     }
+
+    /*
+     * 根据家长ID获取关联的学生ID
+     * 用于权限验证和数据范围限制
+     */
+    public Integer getStudentIdByParentId(Integer parentId) {
+        Parent parent = parentMapper.selectById(parentId);
+        if (parent == null) {
+            return null;
+        }
+        return parent.getStudentId();
+    }
 }
 

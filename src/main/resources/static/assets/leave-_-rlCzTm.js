@@ -1,0 +1,1 @@
+import{r as a}from"./request-CWXqE9bj.js";const o=e=>a({url:"/leave-applications",method:"post",data:e}),r=(e,t)=>a({url:`/leave-applications/${e}/approve`,method:"post",params:{status:t}}),s=e=>a({url:"/leave-applications/page",method:"get",params:e});export{r as a,s as g,o as s};

@@ -2,11 +2,16 @@
   <div class="dashboard">
     <div class="dashboard-header">
       <h1 class="page-title">仪表盘</h1>
-      <p class="page-subtitle">{{ userStore.role === 'student' ? '个人学习数据概览' : '系统概览与数据统计' }}</p>
+      <p class="page-subtitle">{{ userStore.role === 'student' ? '个人学习数据概览' : userStore.role === 'parent' ? '查看关联学生的学习情况' : '系统概览与数据统计' }}</p>
     </div>
 
+    <!-- 家长仪表盘：直接展示家长专用仪表盘布局 -->
+    <template v-if="userStore.role === 'parent'">
+      <ParentDashboard :show-title="false" />
+    </template>
+
     <!-- 学生仪表盘 -->
-    <template v-if="userStore.role === 'student'">
+    <template v-else-if="userStore.role === 'student'">
       <el-row :gutter="24" v-loading="loading" class="stats-row">
         <el-col :xs="24" :sm="12" :md="6">
           <div class="stat-card stat-card-1">
@@ -210,6 +215,10 @@ import { ref, onMounted, nextTick, onBeforeUnmount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 import { User, Document, Calendar, Trophy, DataAnalysis, PieChart, DocumentChecked, Medal, InfoFilled } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
+import ParentDashboard from '@/views/ParentDashboard.vue'
+
+const router = useRouter()
 import { getOverallStatistics, getAttendanceStatisticsByStudent } from '@/api/statistics'
 import { getGradesByStudentId, getGradeStatistics } from '@/api/grade'
 import { getEnrollmentsByStudentId } from '@/api/enrollment'

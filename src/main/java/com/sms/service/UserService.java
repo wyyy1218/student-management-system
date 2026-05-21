@@ -169,5 +169,21 @@ public class UserService {
         dtoPage.setRecords(dtoList);
         return dtoPage;
     }
+
+    /*
+     * 获取全部教师列表（仅返回基础信息）
+     */
+    public List<UserDTO> getTeachers() {
+        QueryWrapper<User> wrapper = new QueryWrapper<>();
+        wrapper.eq("role", "teacher");
+        wrapper.eq("is_active", true);
+        List<User> teachers = userMapper.selectList(wrapper);
+        return teachers.stream().map(user -> {
+            UserDTO dto = new UserDTO();
+            BeanUtils.copyProperties(user, dto);
+            dto.setPassword(null);
+            return dto;
+        }).collect(Collectors.toList());
+    }
 }
 

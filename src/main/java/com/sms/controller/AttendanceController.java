@@ -6,6 +6,7 @@ import com.sms.dto.AttendanceDTO;
 import com.sms.service.AttendanceService;
 import com.sms.entity.User;
 import com.sms.service.UserService;
+import com.sms.service.ParentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -21,7 +22,7 @@ import java.util.List;
  * 考勤管理控制器
  */
 @RestController
-@RequestMapping("/attendance")
+@RequestMapping("/api/attendance")
 @CrossOrigin
 public class AttendanceController {
 
@@ -30,6 +31,9 @@ public class AttendanceController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private ParentService parentService;
 
     /*
      * 记录考勤
@@ -83,6 +87,24 @@ public class AttendanceController {
             if (studentId == null) {
                 studentId = currentUserId;
             } else if (!studentId.equals(currentUserId)) {
+                return Result.error("无权查看其他学生的考勤信息");
+            }
+        }
+
+        // 检查是否是家长
+        boolean isParent = authorities.stream()
+                .anyMatch(authority -> "ROLE_PARENT".equals(authority.getAuthority()));
+
+        if (isParent) {
+            Integer currentUserId = getCurrentUserId();
+            Integer associatedStudentId = parentService.getStudentIdByParentId(currentUserId);
+            if (associatedStudentId == null) {
+                return Result.error("未找到关联的学生信息");
+            }
+            // 家长只能查看关联学生的考勤
+            if (studentId == null) {
+                studentId = associatedStudentId;
+            } else if (!studentId.equals(associatedStudentId)) {
                 return Result.error("无权查看其他学生的考勤信息");
             }
         }

@@ -215,5 +215,130 @@ public class NotificationService {
     public boolean deleteNotification(Integer notificationId) {
         return notificationMapper.deleteById(notificationId) > 0;
     }
+
+    /*
+     * 获取用户接收到的通知（用于学生和家长）
+     */
+    public Page<NotificationDTO> getMyNotifications(Integer userId, Integer current, Integer size, String keyword) {
+        // 先查询所有通知，然后在内存中过滤
+        QueryWrapper<Notification> wrapper = new QueryWrapper<>();
+        
+        if (keyword != null && !keyword.isEmpty()) {
+            wrapper.and(w -> w.like("title", keyword)
+                    .or().like("content", keyword));
+        }
+        
+        wrapper.orderByDesc("send_time");
+        List<Notification> allNotifications = notificationMapper.selectList(wrapper);
+        
+        // 过滤出真正发送给该用户的通知
+        List<NotificationDTO> filteredList = allNotifications.stream()
+                .filter(notification -> isNotificationForUser(notification, userId))
+                .map(notification -> {
+                    NotificationDTO dto = new NotificationDTO();
+                    BeanUtils.copyProperties(notification, dto);
+                    
+                    if (notification.getSenderId() != null) {
+                        User sender = userMapper.selectById(notification.getSenderId());
+                        if (sender != null) {
+                            dto.setSenderName(sender.getUsername());
+                        }
+                    }
+                    
+                    if (notification.getTargetIds() != null && !notification.getTargetIds().isEmpty()) {
+                        try {
+                            dto.setTargetIds(objectMapper.readValue(notification.getTargetIds(), 
+                                new TypeReference<List<Integer>>() {}));
+                        } catch (Exception e) {
+                            dto.setTargetIds(new ArrayList<>());
+                        }
+                    }
+                    
+                    dto.setTargetCount(calculateTargetCount(dto.getTargetType(), dto.getTargetIds()));
+                    return dto;
+                })
+                .collect(Collectors.toList());
+        
+        // 手动分页
+        int total = filteredList.size();
+        int start = (current - 1) * size;
+        int end = Math.min(start + size, total);
+        List<NotificationDTO> pageList = start < total ? filteredList.subList(start, end) : new ArrayList<>();
+        
+        Page<NotificationDTO> dtoPage = new Page<>(current, size, total);
+        dtoPage.setRecords(pageList);
+        return dtoPage;
+    }
+    
+    /*
+     * 判断通知是否发送给指定用户
+     */
+    private boolean isNotificationForUser(Notification notification, Integer userId) {
+        if (notification.getTargetType() == null) {
+            return false;
+        }
+        
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            return false;
+        }
+        
+        switch (notification.getTargetType()) {
+            case "全体":
+                return "student".equals(user.getRole()) || "parent".equals(user.getRole());
+                
+            case "学生":
+                if (!"student".equals(user.getRole())) {
+                    return false;
+                }
+                if (notification.getTargetIds() == null || notification.getTargetIds().isEmpty()) {
+                    return false;
+                }
+                try {
+                    List<Integer> targetIds = objectMapper.readValue(notification.getTargetIds(), 
+                        new TypeReference<List<Integer>>() {});
+                    return targetIds != null && targetIds.contains(userId);
+                } catch (Exception e) {
+                    return false;
+                }
+                
+            case "家长":
+                if (!"parent".equals(user.getRole())) {
+                    return false;
+                }
+                if (notification.getTargetIds() == null || notification.getTargetIds().isEmpty()) {
+                    return false;
+                }
+                try {
+                    List<Integer> targetIds = objectMapper.readValue(notification.getTargetIds(), 
+                        new TypeReference<List<Integer>>() {});
+                    return targetIds != null && targetIds.contains(userId);
+                } catch (Exception e) {
+                    return false;
+                }
+                
+            case "班级":
+                if (!"student".equals(user.getRole())) {
+                    return false;
+                }
+                Student student = studentMapper.selectById(userId);
+                if (student == null || student.getClassId() == null) {
+                    return false;
+                }
+                if (notification.getTargetIds() == null || notification.getTargetIds().isEmpty()) {
+                    return false;
+                }
+                try {
+                    List<Integer> targetIds = objectMapper.readValue(notification.getTargetIds(), 
+                        new TypeReference<List<Integer>>() {});
+                    return targetIds != null && targetIds.contains(student.getClassId());
+                } catch (Exception e) {
+                    return false;
+                }
+                
+            default:
+                return false;
+        }
+    }
 }
 

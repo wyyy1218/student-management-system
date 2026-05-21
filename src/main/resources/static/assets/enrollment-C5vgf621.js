@@ -1,0 +1,1 @@
+import{r as e}from"./request-CWXqE9bj.js";const n=t=>e({url:`/enrollments/student/enroll/${t}`,method:"post"}),o=t=>e({url:`/enrollments/student/withdraw/${t}`,method:"post"}),s=t=>e({url:`/enrollments/course/${t}`,method:"get"}),l=t=>e({url:`/enrollments/student/${t}`,method:"get"});export{s as a,n as e,l as g,o as w};

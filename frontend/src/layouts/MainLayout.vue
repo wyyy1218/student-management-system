@@ -15,7 +15,7 @@
         text-color="#a0aec0"
         active-text-color="#ffffff"
       >
-        <el-menu-item index="/dashboard">
+        <el-menu-item index="/dashboard" v-if="hasPermission(['admin', 'teacher', 'student'])">
           <el-icon><Odometer /></el-icon>
           <span>仪表盘</span>
         </el-menu-item>
@@ -41,11 +41,11 @@
           <el-icon><Trophy /></el-icon>
           <span>成绩管理</span>
         </el-menu-item>
-        <el-menu-item index="/attendance">
+        <el-menu-item index="/attendance" v-if="hasPermission(['admin', 'teacher', 'student'])">
           <el-icon><Calendar /></el-icon>
           <span>考勤管理</span>
         </el-menu-item>
-        <el-menu-item index="/reward">
+        <el-menu-item index="/reward" v-if="hasPermission(['admin', 'teacher', 'student'])">
           <el-icon><Medal /></el-icon>
           <span>奖励处分</span>
         </el-menu-item>
@@ -64,6 +64,31 @@
         <el-menu-item index="/notifications" v-if="hasPermission(['admin', 'teacher'])">
           <el-icon><Bell /></el-icon>
           <span>通知管理</span>
+        </el-menu-item>
+        <!-- Parent Menu -->
+        <el-menu-item index="/parent-dashboard" v-if="hasPermission(['parent'])">
+          <el-icon><Odometer /></el-icon>
+          <span>仪表盘</span>
+        </el-menu-item>
+        <el-menu-item index="/parent-student" v-if="hasPermission(['parent'])">
+          <el-icon><User /></el-icon>
+          <span>学生信息</span>
+        </el-menu-item>
+        <el-menu-item index="/parent-grades" v-if="hasPermission(['parent'])">
+          <el-icon><Trophy /></el-icon>
+          <span>成绩查询</span>
+        </el-menu-item>
+        <el-menu-item index="/parent-attendance" v-if="hasPermission(['parent'])">
+          <el-icon><Calendar /></el-icon>
+          <span>考勤记录</span>
+        </el-menu-item>
+        <el-menu-item index="/parent-rewards" v-if="hasPermission(['parent'])">
+          <el-icon><Medal /></el-icon>
+          <span>奖励处分</span>
+        </el-menu-item>
+        <el-menu-item index="/parent-notifications" v-if="hasPermission(['parent'])">
+          <el-icon><Bell /></el-icon>
+          <span>我的通知</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -98,7 +123,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
-import { SwitchButton, School, OfficeBuilding } from '@element-plus/icons-vue'
+import { SwitchButton, School, OfficeBuilding, Odometer, User, Trophy, Calendar, Medal, Bell } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 
 const route = useRoute()

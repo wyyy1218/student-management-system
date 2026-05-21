@@ -407,7 +407,13 @@ public class GradeService {
                 Course course = courseMap.get(enrollment.getCourseId());
                     if (course != null) {
                         dto.setCourseName(course.getCourseName());
+                        dto.setCourseCode(course.getCourseCode());
+                        dto.setCredits(course.getCredit());
                     }
+                }
+
+                if (dto.getTotalScore() != null) {
+                    dto.setGradeLevel(calculateGradeLevel(dto.getTotalScore()));
                 }
                 
                 gradeMap.put(enrollmentId, dto);
@@ -454,6 +460,24 @@ public class GradeService {
             distribution.add(item);
         }
         return distribution;
+    }
+
+    private String calculateGradeLevel(BigDecimal score) {
+        if (score == null) {
+            return "-";
+        }
+        BigDecimal s = score.setScale(0, RoundingMode.DOWN);
+        int value = s.intValue();
+        if (value >= 90) {
+            return "A";
+        } else if (value >= 80) {
+            return "B";
+        } else if (value >= 70) {
+            return "C";
+        } else if (value >= 60) {
+            return "D";
+        }
+        return "E";
     }
 
     private String getStringCell(Cell cell) {

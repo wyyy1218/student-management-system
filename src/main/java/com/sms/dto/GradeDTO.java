@@ -23,5 +23,8 @@ public class GradeDTO {
     private String studentName;
     private Integer courseId;
     private String courseName;
+    private String courseCode;
+    private Integer credits;
+    private String gradeLevel;
 }
 

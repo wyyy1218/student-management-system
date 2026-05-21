@@ -8,6 +8,7 @@ import com.sms.dto.GradeStatisticsDTO;
 import com.sms.entity.User;
 import com.sms.service.GradeService;
 import com.sms.service.UserService;
+import com.sms.service.ParentService;
 import com.sms.entity.Course;
 import com.sms.mapper.CourseMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,7 @@ import java.util.List;
  * 成绩管理控制器
  */
 @RestController
-@RequestMapping("/grades")
+@RequestMapping("/api/grades")
 @CrossOrigin
 public class GradeController {
 
@@ -41,6 +42,9 @@ public class GradeController {
 
     @Autowired
     private CourseMapper courseMapper;
+
+    @Autowired
+    private ParentService parentService;
 
     /*
      * 录入成绩
@@ -108,7 +112,7 @@ public class GradeController {
 
     /*
      * 分页查询成绩
-     * 管理员可以查看所有成绩，教师只能查看自己课程的学生的成绩
+     * 管理员可以查看所有成绩，教师只能查看自己课程的学生的成绩，家长只能查看关联学生的成绩
      */
     @GetMapping("/page")
     public Result<Page<GradeDTO>> getGradePage(
@@ -123,9 +127,24 @@ public class GradeController {
         boolean isAdmin = authorities.stream()
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
         
+        // 检查是否是家长
+        boolean isParent = authorities.stream()
+                .anyMatch(authority -> "ROLE_PARENT".equals(authority.getAuthority()));
+        
+        // 如果是家长，只能查看关联学生的成绩
+        if (isParent) {
+            Integer currentUserId = getCurrentUserId();
+            Integer associatedStudentId = parentService.getStudentIdByParentId(currentUserId);
+            if (associatedStudentId == null) {
+                return Result.error("未找到关联的学生信息");
+            }
+            // 强制设置为关联的学生ID
+            studentId = associatedStudentId;
+        }
+        
         // 如果是教师，需要限制只能查看自己课程的学生的成绩
         Integer teacherId = null;
-        if (!isAdmin) {
+        if (!isAdmin && !isParent) {
             boolean isTeacher = authorities.stream()
                     .anyMatch(authority -> "ROLE_TEACHER".equals(authority.getAuthority()));
             if (isTeacher) {
@@ -139,10 +158,10 @@ public class GradeController {
 
     /*
      * 根据学生ID查询成绩
-     * 学生只能查看自己的成绩，管理员和教师可以查看任何学生的成绩
+     * 学生只能查看自己的成绩，管理员和教师可以查看任何学生的成绩，家长只能查看关联学生的成绩
      */
     @GetMapping("/student/{studentId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT', 'PARENT')")
     public Result<List<GradeDTO>> getGradesByStudentId(@PathVariable Integer studentId) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
@@ -156,6 +175,19 @@ public class GradeController {
             Integer currentUserId = getCurrentUserId();
             if (!studentId.equals(currentUserId)) {
                 return Result.error("无权查看其他学生的成绩");
+            }
+        }
+        
+        // 检查是否是家长
+        boolean isParent = authorities.stream()
+                .anyMatch(authority -> "ROLE_PARENT".equals(authority.getAuthority()));
+        
+        if (isParent) {
+            // 家长只能查看关联学生的成绩
+            Integer currentUserId = getCurrentUserId();
+            Integer associatedStudentId = parentService.getStudentIdByParentId(currentUserId);
+            if (associatedStudentId == null || !studentId.equals(associatedStudentId)) {
+                return Result.error("无权查看该学生的成绩");
             }
         }
         // 管理员和教师可以查看任何学生的成绩

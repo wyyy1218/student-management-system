@@ -134,7 +134,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Edit, Delete } from '@element-plus/icons-vue'
 import { getAllClasses, addClass, updateClass, deleteClass } from '@/api/class'
-import { getUserPage } from '@/api/user'
+import { getTeacherOptions } from '@/api/user'
 import { getStudentsByClassId } from '@/api/student'
 import { useUserStore } from '@/store/user'
 
@@ -202,12 +202,8 @@ const loadData = async () => {
     // 获取所有教师信息，建立ID到用户名的映射
     const teacherMap = new Map()
     try {
-      const teacherRes = await getUserPage({ 
-        current: 1, 
-        size: 1000,
-        role: 'teacher'
-      })
-      const teachers = teacherRes.data?.records || []
+      const teacherRes = await getTeacherOptions()
+      const teachers = teacherRes.data || []
       teachers.forEach(teacher => {
         teacherMap.set(teacher.userId, teacher.username)
       })
@@ -259,12 +255,8 @@ const loadData = async () => {
 const loadTeachers = async () => {
   try {
     // 获取所有教师
-    const res = await getUserPage({
-      current: 1,
-      size: 1000, // 获取足够多的教师
-      role: 'teacher'
-    })
-    teacherList.value = res.data?.records || []
+    const res = await getTeacherOptions()
+    teacherList.value = res.data || []
   } catch (error) {
     console.error('加载教师列表失败:', error)
     ElMessage.error('加载教师列表失败')

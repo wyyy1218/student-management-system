@@ -4,19 +4,26 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sms.common.Result;
 import com.sms.dto.LeaveApplicationDTO;
 import com.sms.service.LeaveApplicationService;
+import com.sms.service.ParentService;
+import com.sms.service.UserService;
+import com.sms.entity.User;
 import com.sms.util.JwtUtil;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.Collection;
 
 /*
  * 请假申请控制器
  */
 @RestController
-@RequestMapping("/leave-applications")
+@RequestMapping("/api/leave-applications")
 @CrossOrigin
 public class LeaveApplicationController {
 
@@ -25,6 +32,12 @@ public class LeaveApplicationController {
 
     @Autowired
     private JwtUtil jwtUtil;
+
+    @Autowired
+    private ParentService parentService;
+
+    @Autowired
+    private UserService userService;
 
     /*
      * 提交请假申请
@@ -67,8 +80,46 @@ public class LeaveApplicationController {
             @RequestParam(defaultValue = "10") Integer size,
             @RequestParam(required = false) Integer studentId,
             @RequestParam(required = false) String status) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
+
+        // 检查是否是家长
+        boolean isParent = authorities.stream()
+                .anyMatch(authority -> "ROLE_PARENT".equals(authority.getAuthority()));
+
+        if (isParent) {
+            Integer currentUserId = getCurrentUserId();
+            Integer associatedStudentId = parentService.getStudentIdByParentId(currentUserId);
+            if (associatedStudentId == null) {
+                return Result.error("未找到关联的学生信息");
+            }
+            // 家长只能查看关联学生的请假记录
+            if (studentId == null) {
+                studentId = associatedStudentId;
+            } else if (!studentId.equals(associatedStudentId)) {
+                return Result.error("无权查看其他学生的请假信息");
+            }
+        }
+
         Page<LeaveApplicationDTO> page = leaveApplicationService.getLeaveApplicationPage(current, size, studentId, status);
         return Result.success(page);
+    }
+
+    /*
+     * 获取当前登录用户ID
+     */
+    private Integer getCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof User) {
+            return ((User) principal).getUserId();
+        }
+        String username = principal.toString();
+        User user = userService.findByUsername(username);
+        if (user == null) {
+            throw new RuntimeException("无法获取当前用户信息");
+        }
+        return user.getUserId();
     }
 
     /*

@@ -30,3 +30,11 @@ export const deleteNotification = (id) => {
   })
 }
 
+export const getMyNotifications = (params) => {
+  return request({
+    url: '/notifications/my',
+    method: 'get',
+    params
+  })
+}
+

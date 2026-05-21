@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
  * 班级管理控制器
  */
 @RestController
-@RequestMapping("/classes")
+@RequestMapping("/api/classes")
 @CrossOrigin
 public class ClassController {
 

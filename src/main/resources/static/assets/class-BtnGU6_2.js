@@ -1,0 +1,1 @@
+import{r as e}from"./request-CWXqE9bj.js";const r=()=>e({url:"/classes",method:"get"}),a=s=>e({url:"/classes",method:"post",data:s}),l=s=>e({url:"/classes",method:"put",data:s}),o=s=>e({url:`/classes/${s}`,method:"delete"});export{a,o as d,r as g,l as u};

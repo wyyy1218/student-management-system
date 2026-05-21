@@ -17,7 +17,7 @@ import java.util.List;
  * 选课管理控制器
  */
 @RestController
-@RequestMapping("/enrollments")
+@RequestMapping("/api/enrollments")
 @CrossOrigin
 public class EnrollmentController {
 

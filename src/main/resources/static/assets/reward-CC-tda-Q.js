@@ -1,0 +1,1 @@
+import{r as t}from"./request-CWXqE9bj.js";const n=e=>t({url:"/reward-punishments/page",method:"get",params:e}),s=e=>t({url:"/reward-punishments",method:"post",data:e}),u=e=>t({url:"/reward-punishments",method:"put",data:e}),a=e=>t({url:`/reward-punishments/${e}`,method:"delete"});export{s as a,a as d,n as g,u};

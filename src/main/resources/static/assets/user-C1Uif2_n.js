@@ -1,0 +1,1 @@
+import{r}from"./request-CWXqE9bj.js";const t=e=>r({url:"/users/page",method:"get",params:e}),u=e=>r({url:"/users",method:"post",data:e}),o=e=>r({url:"/users",method:"put",data:e}),a=e=>r({url:`/users/${e}`,method:"delete"}),d=()=>r({url:"/users/teachers",method:"get"});export{t as a,u as b,a as d,d as g,o as u};

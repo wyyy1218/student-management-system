@@ -8,6 +8,7 @@ import com.sms.dto.StudentSimpleDTO;
 import com.sms.entity.User;
 import com.sms.service.StudentService;
 import com.sms.service.UserService;
+import com.sms.service.ParentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -24,7 +25,7 @@ import java.util.List;
  * 学生管理控制器
  */
 @RestController
-@RequestMapping("/students")
+@RequestMapping("/api/students")
 @CrossOrigin
 public class StudentController {
 
@@ -33,6 +34,9 @@ public class StudentController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private ParentService parentService;
 
     private Integer getCurrentStudentId() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -99,6 +103,22 @@ public class StudentController {
      */
     @GetMapping("/{id}")
     public Result<StudentDTO> getStudentById(@PathVariable Integer id) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
+        
+        // 检查是否是家长
+        boolean isParent = authorities.stream()
+                .anyMatch(authority -> "ROLE_PARENT".equals(authority.getAuthority()));
+        
+        if (isParent) {
+            // 家长只能查看关联的学生
+            Integer currentUserId = getCurrentUserId();
+            Integer associatedStudentId = parentService.getStudentIdByParentId(currentUserId);
+            if (associatedStudentId == null || !id.equals(associatedStudentId)) {
+                return Result.error("无权查看该学生信息");
+            }
+        }
+        
         StudentDTO dto = studentService.getStudentById(id);
         return Result.success(dto);
     }
@@ -107,10 +127,12 @@ public class StudentController {
      * 学生详情
      */
     @GetMapping("/{id}/detail")
-    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TEACHER', 'STUDENT', 'PARENT')")
     public Result<StudentDetailDTO> getStudentDetail(@PathVariable Integer id) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        boolean isStudent = authentication.getAuthorities().stream()
+        Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
+        
+        boolean isStudent = authorities.stream()
                 .anyMatch(authority -> "ROLE_STUDENT".equals(authority.getAuthority()));
         if (isStudent) {
             Integer currentId = getCurrentStudentId();
@@ -118,6 +140,19 @@ public class StudentController {
                 return Result.error("不允许访问");
             }
         }
+        
+        // 检查是否是家长
+        boolean isParent = authorities.stream()
+                .anyMatch(authority -> "ROLE_PARENT".equals(authority.getAuthority()));
+        if (isParent) {
+            // 家长只能查看关联的学生
+            Integer currentUserId = getCurrentUserId();
+            Integer associatedStudentId = parentService.getStudentIdByParentId(currentUserId);
+            if (associatedStudentId == null || !id.equals(associatedStudentId)) {
+                return Result.error("无权查看该学生信息");
+            }
+        }
+        
         StudentDetailDTO detailDTO = studentService.getStudentDetail(id);
         if (detailDTO == null) {
             return Result.error("学生不存在");
@@ -193,6 +228,21 @@ public class StudentController {
                                @RequestParam(required = false) Integer classId,
                                HttpServletResponse response) {
         studentService.exportStudents(keyword, classId, response);
+    }
+
+    /*
+     * 家长查看关联学生信息
+     */
+    @GetMapping("/my-student")
+    @PreAuthorize("hasRole('PARENT')")
+    public Result<StudentDTO> getMyStudent() {
+        Integer currentUserId = getCurrentUserId();
+        Integer studentId = parentService.getStudentIdByParentId(currentUserId);
+        if (studentId == null) {
+            return Result.error("未找到关联的学生信息");
+        }
+        StudentDTO dto = studentService.getStudentById(studentId);
+        return Result.success(dto);
     }
 }
 

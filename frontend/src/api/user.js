@@ -38,3 +38,10 @@ export const deleteUser = (id) => {
   })
 }
 
+export const getTeacherOptions = () => {
+  return request({
+    url: '/users/teachers',
+    method: 'get'
+  })
+}
+

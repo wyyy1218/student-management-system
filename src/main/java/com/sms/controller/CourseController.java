@@ -21,7 +21,7 @@ import java.util.List;
  * 课程管理控制器
  */
 @RestController
-@RequestMapping("/courses")
+@RequestMapping("/api/courses")
 @CrossOrigin
 public class CourseController {
 

@@ -45,3 +45,10 @@ export const deleteParent = (id) => {
   })
 }
 
+export const getMyStudent = () => {
+  return request({
+    url: '/students/my-student',
+    method: 'get'
+  })
+}
+
